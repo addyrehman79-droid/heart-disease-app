@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heart Disease Risk Model — Live Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>What is the model actually saying?</h1>
+      <div class="sub">A 200-tree Random Forest trained on the Cleveland Heart Disease dataset — served by a live API.</div>
+    </div>
+    <div class="live-badge"><span class="dot"></span> <span id="conn-status">connecting…</span></div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: INPUT -->
+    <div>
+      <div class="panel">
+        <h2>Try a patient <span class="tag">13 features</span></h2>
+
+        <div class="presets">
+          <button class="preset-btn calm-flavor" id="preset-low" type="button">
+            <b>Load low-risk example</b>
+            37F, non-anginal chest pain, no exercise angina, normal thallium scan
+          </button>
+          <button class="preset-btn risk-flavor" id="preset-high" type="button">
+            <b>Load high-risk example</b>
+            60M, asymptomatic chest pain, exercise angina, reversible defect, 2 vessels blocked
+          </button>
+        </div>
+
+        <form id="patient-form">
+          <fieldset>
+            <legend>Demographics</legend>
+            <div class="field-row">
+              <div class="field">
+                <label>Age <span class="val" id="v-age">54</span></label>
+                <input type="range" id="age" min="20" max="85" value="54" step="1">
+              </div>
+              <div class="field">
+                <label>Sex</label>
+                <select id="sex">
+                  <option value="1">Male</option>
+                  <option value="0">Female</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Vitals &amp; labs</legend>
+            <div class="field-row">
+              <div class="field">
+                <label>Resting blood pressure <span class="val"><span id="v-trestbps">130</span> mmHg</span></label>
+                <input type="range" id="trestbps" min="90" max="200" value="130" step="1">
+              </div>
+              <div class="field">
+                <label>Cholesterol <span class="val"><span id="v-chol">240</span> mg/dl</span></label>
+                <input type="range" id="chol" min="120" max="570" value="240" step="1">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Fasting blood sugar</label>
+                <select id="fbs">
+                  <option value="0">≤ 120 mg/dl</option>
+                  <option value="1">&gt; 120 mg/dl</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Resting ECG</label>
+                <select id="restecg">
+                  <option value="0">Normal</option>
+                  <option value="1">ST-T wave abnormality</option>
+                  <option value="2">Left ventricular hypertrophy</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Exercise / stress test</legend>
+            <div class="field-row">
+              <div class="field">
+                <label>Chest pain type</label>
+                <select id="cp">
+                  <option value="1">Typical angina</option>
+                  <option value="2">Atypical angina</option>
+                  <option value="3">Non-anginal pain</option>
+                  <option value="4" selected>Asymptomatic</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Max heart rate achieved <span class="val"><span id="v-thalach">150</span> bpm</span></label>
+                <input type="range" id="thalach" min="70" max="205" value="150" step="1">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Exercise-induced angina</label>
+                <select id="exang">
+                  <option value="0">No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>ST depression (oldpeak) <span class="val"><span id="v-oldpeak">1.0</span></span></label>
+                <input type="range" id="oldpeak" min="0" max="6.5" value="1.0" step="0.1">
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>ST segment slope</label>
+                <select id="slope">
+                  <option value="1">Upsloping</option>
+                  <option value="2">Flat</option>
+                  <option value="3">Downsloping</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Major vessels colored (fluoroscopy)</label>
+                <select id="ca">
+                  <option value="0">0</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Thallium stress test</label>
+                <select id="thal">
+                  <option value="3">Normal</option>
+                  <option value="6">Fixed defect</option>
+                  <option value="7">Reversible defect</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+
+          <button class="predict-btn" id="predict-btn" type="button">Run prediction</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div>
+      <div class="panel">
+        <h2>Prediction</h2>
+        <div class="result-hero">
+          <div class="prob-circle">
+            <svg viewBox="0 0 132 132">
+              <circle cx="66" cy="66" r="56" fill="none" stroke="#1C2540" stroke-width="12"/>
+              <circle id="prob-ring" cx="66" cy="66" r="56" fill="none" stroke="var(--calm)" stroke-width="12" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352"/>
+            </svg>
+            <div class="center">
+              <div class="pct" id="prob-pct">--</div>
+              <div class="pct-label">risk score</div>
+            </div>
+          </div>
+          <div class="verdict">
+            <div class="label" id="verdict-label">Enter a patient and run the model</div>
+            <div class="desc" id="verdict-desc">The result appears here once you click "Run prediction."</div>
+          </div>
+        </div>
+
+        <div class="ecg-wrap">
+          <canvas id="ecg-canvas" width="900" height="130"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>What the 200 trees voted <span class="tag">each tick = one tree</span></h2>
+        <div class="votes-strip" id="votes-strip"></div>
+        <div class="votes-caption">
+          <span>calm — no disease</span>
+          <span id="votes-summary">—</span>
+          <span>disease — elevated risk</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>What the model pays attention to <span class="tag">global importance</span></h2>
+        <div id="importance-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="note">
+    <strong>How this works:</strong> this page calls a live FastAPI backend that loads your actual trained
+    scikit-learn pipeline (imputer → scaler → 200-tree Random Forest) with joblib and runs real predictions —
+    nothing here is reimplemented or approximated. This is an educational demo built for a class project, not a
+    diagnostic tool — please don't use it to make real medical decisions.
+  </footer>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
